@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>HEX / USD — dark</title>
+    <style>
+      html,
+      body,
+      #tv_chart_container {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+    </style>
+    <script>
+      window.__PT_LOCAL =
+        location.hostname === "127.0.0.1" || location.hostname === "localhost";
+      if (window.__PT_LOCAL) {
+        document.write(
+          '<script src="/tv-lib2/charting_library/charting_library.min.js"><\/script>',
+        );
+        document.write(
+          '<script src="/tv-lib2/datafeeds/udf/dist/polyfills.js"><\/script>',
+        );
+        document.write(
+          '<script src="/tv-lib2/datafeeds/udf/dist/bundle.js"><\/script>',
+        );
+      } else {
+        document.write(
+          '<script src="https://charts.cointrader.pro/tv-lib2/charting_library/charting_library.min.js"><\/script>',
+        );
+        document.write('<script src="./static-udf.js"><\/script>');
+      }
+    </script>
+  </head>
+  <body>
+    <div id="tv_chart_container"></div>
+    <script>
+      function getParam(name) {
+        var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search);
+        return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : null;
+      }
+
+      var symbol = getParam("coin") || "HEX:USD";
+
+      window.addEventListener("load", function () {
+        if (!window.TradingView) {
+          document.body.style.color = "#fff";
+          document.body.textContent = "Chart library failed to load.";
+          return;
+        }
+
+        var datafeed;
+        var libraryPath;
+        if (window.__PT_LOCAL && window.Datafeeds) {
+          datafeed = new Datafeeds.UDFCompatibleDatafeed("/hexchart-api/api");
+          libraryPath = "/tv-lib2/charting_library/";
+        } else if (window.PulseTapeStaticUdf) {
+          datafeed = new PulseTapeStaticUdf(
+            new URL("./data/ehex-bars.json", location.href).href,
+          );
+          libraryPath =
+            "https://charts.cointrader.pro/tv-lib2/charting_library/";
+          symbol = "EHEX";
+        } else {
+          document.body.style.color = "#fff";
+          document.body.textContent = "Datafeed failed to load.";
+          return;
+        }
+
+        new TradingView.widget({
+          symbol: symbol,
+          theme: "Dark",
+          toolbar_bg: "#0a0c12",
+          fullscreen: true,
+          autosize: true,
+          interval: "1D",
+          timezone: "UTC",
+          container_id: "tv_chart_container",
+          datafeed: datafeed,
+          library_path: libraryPath,
+          locale: "en",
+          enabled_features: ["disable_resolution_rebuild", "study_templates"],
+          disabled_features: [
+            "header_saveload",
+            "header_screenshot",
+            "display_market_status",
+            "create_volume_indicator_by_default",
+          ],
+          overrides: {
+            "paneProperties.background": "#000000",
+            "paneProperties.backgroundType": "solid",
+            "mainSeriesProperties.priceAxisProperties.log": true,
+          },
+          loading_screen: {
+            backgroundColor: "#000000",
+            foregroundColor: "#9aa3b5",
+          },
+          time_frames: [
+            { text: "5y", resolution: "1W" },
+            { text: "1y", resolution: "1D" },
+            { text: "6m", resolution: "1D" },
+            { text: "3m", resolution: "1D" },
+            { text: "1m", resolution: "1D" },
+          ],
+        });
+      });
+    </script>
+  </body>
+</html>
