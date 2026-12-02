@@ -1,63 +1,21 @@
-/**
- * Footer tip jar — resolves hosted donate.json (signed) → bunker fallback.
- */
-import { useEffect, useState } from "react";
-import { resolveDonate, type DonateResolved } from "../data/resolveDonate";
-import { FOOTER_DONATION } from "../data/wallets";
+import { useEffect } from "react";
 
-function shortAddr(a: string): string {
-  if (a.length < 12) return a;
-  return `${a.slice(0, 6)}…${a.slice(-4)}`;
-}
+const FOOTER_JS = "https://ihelpmaybe.github.io/footer.js";
 
+/** Shared hub footer: tip · Hub · Surveys · X */
 export function SiteDonate() {
-  const [tip, setTip] = useState<DonateResolved>({
-    ...FOOTER_DONATION,
-    source: "fallback",
-  });
-  const [copied, setCopied] = useState(false);
-
   useEffect(() => {
-    let cancelled = false;
-    void resolveDonate(FOOTER_DONATION).then((r) => {
-      if (!cancelled) setTip(r);
-    });
-    return () => {
-      cancelled = true;
-    };
+    const w = window as Window & { ihmbFooter?: { refresh?: () => void } };
+    if (document.getElementById("ihmb-footer-script")) {
+      w.ihmbFooter?.refresh?.();
+      return;
+    }
+    const s = document.createElement("script");
+    s.id = "ihmb-footer-script";
+    s.src = FOOTER_JS;
+    s.defer = true;
+    document.body.appendChild(s);
   }, []);
 
-  const onCopy = () => {
-    void navigator.clipboard.writeText(tip.address).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    });
-  };
-
-  return (
-    <div
-      className="site-donate"
-      title={`${tip.label} · ${tip.address} · ${tip.source === "remote" ? "live donate.json" : "bunker fallback"}`}
-    >
-      <span>Donate</span>
-      <code className="site-donate-addr">{shortAddr(tip.address)}</code>
-      <button type="button" className="site-donate-copy" onClick={onCopy}>
-        {copied ? "Copied" : "Copy"}
-      </button>
-      <a
-        className="site-donate-surveys"
-        href="https://ihelpmaybe.github.io/surveys/"
-      >
-        Surveys
-      </a>
-      <a
-        className="site-donate-surveys"
-        href="https://x.com/StakeHEX5555"
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        X
-      </a>
-    </div>
-  );
+  return <div id="ihmb-footer" />;
 }
