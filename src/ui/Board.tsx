@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { BOARD_COINS, FRAMES, type FrameId } from "../data/coins";
 import type { EmbedView } from "../lib/embed";
-import { clearBoardCache, loadBoard, loadForkPanel } from "../lib/boardFeed";
+import {
+  clearBoardCache,
+  loadBoard,
+  loadCoinQuote,
+  loadForkPanel,
+} from "../lib/boardFeed";
 import { rangeChangePct } from "../lib/format";
 import type { HexForkSeries } from "../lib/hexForkFeed";
 import {
@@ -15,6 +20,10 @@ import { CoinCard } from "./CoinCard";
 import { HexForkCandles } from "./HexForkCandles";
 
 const WATCH_KEY = "pulsetape-watch";
+
+function sparkFailed(q: CoinQuote | undefined): boolean {
+  return Boolean(q?.error) && !(q && q.bars.length >= 2);
+}
 
 type Props = {
   embed?: boolean;
@@ -46,16 +55,48 @@ export function Board({ embed = false, view = "all" }: Props) {
   const [fork, setFork] = useState<HexForkSeries | null>(null);
   const [forkFocus, setForkFocus] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
+
+  const patchQuote = useCallback((id: string, quote: CoinQuote) => {
+    setQuotes((prev) => ({ ...prev, [id]: quote }));
+  }, []);
+
+  /** Quiet second pass for empty charts — no board wipe, no refresh loop. */
+  const retryPaused = useCallback(
+    async (
+      f: FrameId,
+      ids: string[],
+      bases: Record<string, CoinQuote | undefined> = {},
+    ) => {
+      if (!ids.length) return;
+      setRetrying(true);
+      try {
+        await Promise.all(
+          ids.map(async (id) => {
+            const coin = BOARD_COINS.find((c) => c.id === id);
+            if (!coin) return;
+            await new Promise((r) => setTimeout(r, 200 + Math.random() * 400));
+            const next = await loadCoinQuote(coin, f, bases[id]);
+            patchQuote(id, next);
+          }),
+        );
+        setUpdatedAt(Date.now());
+      } finally {
+        setRetrying(false);
+      }
+    },
+    [patchQuote],
+  );
 
   const refresh = useCallback(
     async (f: FrameId, bust = false) => {
       setBusy(true);
       setErr(null);
       if (bust) {
+        // Drop caches but keep last good paints — strangers hate a blank board.
         clearBoardCache();
-        setQuotes({});
       }
       try {
         const forkP = showLineage
@@ -66,25 +107,46 @@ export function Board({ embed = false, view = "all" }: Props) {
               })
           : Promise.resolve();
 
+        let nextQuotes: Record<string, CoinQuote> = {};
         if (showBoard) {
-          await loadBoard(f, (id, quote) => {
-            setQuotes((prev) => ({ ...prev, [id]: quote }));
+          nextQuotes = await loadBoard(f, (id, quote) => {
+            patchQuote(id, quote);
           });
         }
         await forkP;
         setUpdatedAt(Date.now());
+
+        if (showBoard) {
+          const paused = BOARD_COINS.filter((c) =>
+            sparkFailed(nextQuotes[c.id]),
+          ).map((c) => c.id);
+          if (paused.length) {
+            // One automatic recovery pass — matches “Refresh usually fixes it”.
+            const snapshot = { ...nextQuotes };
+            window.setTimeout(() => {
+              void retryPaused(f, paused, snapshot);
+            }, 600);
+          }
+        }
       } catch (e) {
         setErr(e instanceof Error ? e.message : "board failed");
       } finally {
         setBusy(false);
       }
     },
-    [showBoard, showLineage],
+    [patchQuote, retryPaused, showBoard, showLineage],
   );
 
   useEffect(() => {
     void refresh(frame);
   }, [frame, refresh]);
+
+  const retryOne = useCallback(
+    (id: string) => {
+      void retryPaused(frame, [id], { [id]: quotes[id] });
+    },
+    [frame, quotes, retryPaused],
+  );
 
   const plsBars = quotes.pls?.bars ?? [];
   const q = filter.trim().toLowerCase();
@@ -253,13 +315,15 @@ export function Board({ embed = false, view = "all" }: Props) {
             <span>
               {busy
                 ? "Loading…"
-                : trust.when
-                  ? `Updated ${trust.when}`
-                  : "Waiting…"}
+                : retrying
+                  ? "Retrying empty charts…"
+                  : trust.when
+                    ? `Updated ${trust.when}`
+                    : "Waiting…"}
             </span>
             <span>
-              Sparks {trust.sparks}/{BOARD_COINS.length}
-              {trust.failed ? ` · ${trust.failed} paused` : ""}
+              Charts {trust.sparks}/{BOARD_COINS.length}
+              {trust.failed ? ` · ${trust.failed} empty` : ""}
             </span>
             <span>
               {trust.kinds.length
@@ -307,6 +371,12 @@ export function Board({ embed = false, view = "all" }: Props) {
                       !q &&
                       !watchOnly
                     }
+                    onRetrySpark={
+                      sparkFailed(quotes[coin.id])
+                        ? () => retryOne(coin.id)
+                        : undefined
+                    }
+                    retryBusy={retrying && sparkFailed(quotes[coin.id])}
                   />
                 );
               })}

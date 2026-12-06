@@ -76,6 +76,16 @@ async function withBars(
   }
 }
 
+/** One coin’s spot + spark — used by board load and quiet retries. */
+export async function loadCoinQuote(
+  coin: TapeCoin,
+  frame: FrameId,
+  spotBase?: CoinQuote,
+): Promise<CoinQuote> {
+  const base = spotBase ?? spotQuote(undefined);
+  return withBars(coin, frame, base);
+}
+
 export async function loadBoard(
   frame: FrameId,
   onCoin?: (id: string, quote: CoinQuote) => void,
@@ -91,7 +101,7 @@ export async function loadBoard(
 
   await Promise.all(
     BOARD_COINS.map(async (coin) => {
-      const q = await withBars(coin, frame, out[coin.id]!);
+      const q = await loadCoinQuote(coin, frame, out[coin.id]!);
       out[coin.id] = q;
       onCoin?.(coin.id, q);
     }),

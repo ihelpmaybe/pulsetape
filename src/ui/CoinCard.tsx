@@ -29,6 +29,8 @@ export function CoinCard({
   quoteUnit,
   markAtl,
   featured = false,
+  onRetrySpark,
+  retryBusy = false,
 }: {
   coin: TapeCoin;
   quote: CoinQuote | undefined;
@@ -37,6 +39,8 @@ export function CoinCard({
   quoteUnit: QuoteUnit;
   markAtl?: boolean;
   featured?: boolean;
+  onRetrySpark?: () => void;
+  retryBusy?: boolean;
 }) {
   const range = rangeChangePct(bars);
   const change = range ?? (quoteUnit === "usd" ? quote?.change24 : null) ?? null;
@@ -100,7 +104,19 @@ export function CoinCard({
           <span className="coin-spark-src">{src}</span>
         ) : null}
         {sparkGone ? (
-          <p className="coin-err">spark paused — hit Refresh</p>
+          <div className="coin-err-row">
+            <p className="coin-err">Chart empty</p>
+            {onRetrySpark ? (
+              <button
+                type="button"
+                className="coin-retry"
+                disabled={retryBusy}
+                onClick={onRetrySpark}
+              >
+                {retryBusy ? "…" : "Retry"}
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 

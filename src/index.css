@@ -773,13 +773,37 @@ body.dark:has(.tv-page) {
   font-size: 10px;
 }
 
-.coin-err {
+.coin-err-row {
   position: absolute;
   inset: auto 8px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coin-err {
   margin: 0;
   color: var(--mute);
   font-size: 0.72rem;
   font-weight: 600;
+}
+
+.coin-retry {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coin-retry:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 
 .coin-foot {
