@@ -1,12 +1,12 @@
 import type { TapeCoin } from "../data/coins";
+import { formatMoney, formatPct, rangeChangePct } from "../lib/format";
 import {
-  formatMoney,
-  formatPct,
-  formatPrice,
-  rangeChangePct,
-} from "../lib/format";
-import type { CoinQuote } from "../lib/types";
-import { SparkLine } from "./SparkLine";
+  formatQuote,
+  type DrawStyle,
+  type QuoteUnit,
+} from "../lib/quoteScale";
+import type { Bar, CoinQuote } from "../lib/types";
+import { MatrixChart } from "./MatrixChart";
 
 function sparkLabel(kind: CoinQuote["sparkKind"]): string | null {
   switch (kind) {
@@ -24,21 +24,38 @@ function sparkLabel(kind: CoinQuote["sparkKind"]): string | null {
 export function CoinCard({
   coin,
   quote,
+  bars,
+  draw,
+  quoteUnit,
+  markAtl,
+  featured = false,
 }: {
   coin: TapeCoin;
   quote: CoinQuote | undefined;
+  bars: Bar[];
+  draw: DrawStyle;
+  quoteUnit: QuoteUnit;
+  markAtl?: boolean;
+  featured?: boolean;
 }) {
-  const bars = quote?.bars ?? [];
   const range = rangeChangePct(bars);
-  const change = range ?? quote?.change24 ?? null;
+  const change = range ?? (quoteUnit === "usd" ? quote?.change24 : null) ?? null;
   const up = change != null && change >= 0;
   const sparkGone = Boolean(quote?.error) && bars.length === 0;
   const src = sparkLabel(quote?.sparkKind);
   const chartExternal = coin.chartUrl.startsWith("http");
+  const priceLabel =
+    quoteUnit === "pls" && coin.id === "pls"
+      ? "1 PLS"
+      : quoteUnit === "pls" && quote?.priceUsd != null && bars.length >= 2
+        ? formatQuote(bars[bars.length - 1]!.c, "pls")
+        : quoteUnit === "pls"
+          ? "—"
+          : formatQuote(quote?.priceUsd ?? bars.at(-1)?.c ?? 0, "usd");
 
   return (
     <article
-      className="coin-card"
+      className={`coin-card${featured ? " featured" : ""}`}
       style={{ ["--accent" as string]: coin.accent }}
     >
       <header className="coin-head">
@@ -50,7 +67,7 @@ export function CoinCard({
           </div>
         </div>
         <div className="coin-px">
-          <strong>{formatPrice(quote?.priceUsd)}</strong>
+          <strong>{priceLabel}</strong>
           <em className={up ? "up" : "down"}>{formatPct(change)}</em>
         </div>
       </header>
@@ -71,7 +88,14 @@ export function CoinCard({
       </dl>
 
       <div className="coin-chart">
-        <SparkLine bars={bars} color={coin.accent} />
+        <MatrixChart
+          bars={bars}
+          draw={quoteUnit === "pls" ? "line" : draw}
+          height={featured ? 220 : 140}
+          color={coin.accent}
+          markAtl={markAtl}
+          inspectQuote={featured ? quoteUnit : undefined}
+        />
         {src && bars.length >= 2 ? (
           <span className="coin-spark-src">{src}</span>
         ) : null}
@@ -81,18 +105,29 @@ export function CoinCard({
       </div>
 
       <footer className="coin-foot">
-        <a href={coin.tradeUrl} target="_blank" rel="noopener noreferrer">
+        <a
+          href={coin.tradeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Trade ${coin.symbol}`}
+        >
           Trade
         </a>
         <a
           href={coin.chartUrl}
+          aria-label={`Chart ${coin.symbol}`}
           {...(chartExternal
             ? { target: "_blank", rel: "noopener noreferrer" }
             : {})}
         >
           Chart
         </a>
-        <a href={coin.dexUrl} target="_blank" rel="noopener noreferrer">
+        <a
+          href={coin.dexUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`DexScreener ${coin.symbol}`}
+        >
           Dex
         </a>
       </footer>

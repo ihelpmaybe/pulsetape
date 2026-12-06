@@ -1,4 +1,4 @@
-/** Six-coin PulseTape board — 3×2 home. */
+/** PulseTape board matrix — core Pulse majors + bridged + eHEX. */
 
 export type TapeSide = "base" | "quote";
 export type ChartSource = "gecko" | "hexchart";
@@ -41,7 +41,7 @@ export type TapeCoin = {
   chartUrl: string;
 };
 
-/** Classic 3×2: Pulse majors + eHEX. Fork candles are a separate panel. */
+/** Markets matrix. Fork candles stay a separate panel. */
 export const BOARD_COINS: readonly TapeCoin[] = [
   {
     id: "pls",
@@ -149,6 +149,94 @@ export const BOARD_COINS: readonly TapeCoin[] = [
     chartUrl: geckoPool(
       "pulsechain",
       "0xf808Bb6265e9Ca27002c0A04562Bf50d4FE37EAA",
+    ),
+  },
+  {
+    id: "weth",
+    symbol: "WETH",
+    role: "Bridged Ether",
+    pair: "0x42abdfdb63f3282033c766e72cc4810738571609",
+    chain: "pulsechain",
+    geckoNetwork: "pulsechain",
+    side: "base",
+    token: "0x02DcdD04e3F455D838cd1249292C58f3B79e3C3C",
+    chart: "gecko",
+    logo: "/tokens/weth.png",
+    accent: "#93c5fd",
+    tradeUrl: pulseXSwap("0x02DcdD04e3F455D838cd1249292C58f3B79e3C3C"),
+    dexUrl: dexPair(
+      "pulsechain",
+      "0x42abdfdb63f3282033c766e72cc4810738571609",
+    ),
+    chartUrl: geckoPool(
+      "pulsechain",
+      "0x42abdfdb63f3282033c766e72cc4810738571609",
+    ),
+  },
+  {
+    id: "usdc",
+    symbol: "USDC",
+    role: "Bridged USD",
+    pair: "0x3225E3B0D3C6b97EC9848f7B40bb3030E5497709",
+    chain: "pulsechain",
+    geckoNetwork: "pulsechain",
+    side: "base",
+    token: "0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07",
+    chart: "gecko",
+    logo: "/tokens/usdc.png",
+    accent: "#7dd3fc",
+    tradeUrl: pulseXSwap("0x15D38573d2feeb82e7ad5187aB8c1D52810B1f07"),
+    dexUrl: dexPair(
+      "pulsechain",
+      "0x3225E3B0D3C6b97EC9848f7B40bb3030E5497709",
+    ),
+    chartUrl: geckoPool(
+      "pulsechain",
+      "0x3225E3B0D3C6b97EC9848f7B40bb3030E5497709",
+    ),
+  },
+  {
+    id: "dai",
+    symbol: "DAI",
+    role: "Bridged DAI",
+    pair: "0x3225E3B0D3C6b97EC9848f7B40bb3030E5497709",
+    chain: "pulsechain",
+    geckoNetwork: "pulsechain",
+    side: "quote",
+    token: "0xefD766cCb38EaF1dfd701853BFCe31359239F305",
+    chart: "gecko",
+    logo: "/tokens/dai.png",
+    accent: "#fbbf24",
+    tradeUrl: pulseXSwap("0xefD766cCb38EaF1dfd701853BFCe31359239F305"),
+    dexUrl: dexPair(
+      "pulsechain",
+      "0x3225E3B0D3C6b97EC9848f7B40bb3030E5497709",
+    ),
+    chartUrl: geckoPool(
+      "pulsechain",
+      "0x3225E3B0D3C6b97EC9848f7B40bb3030E5497709",
+    ),
+  },
+  {
+    id: "usdt",
+    symbol: "USDT",
+    role: "Bridged Tether",
+    pair: "0xf92322659BB23c73111df50a147b94d96e302CC1",
+    chain: "pulsechain",
+    geckoNetwork: "pulsechain",
+    side: "base",
+    token: "0x0Cb6F5a34ad42ec934882A05265A7d5F59b51A2f",
+    chart: "gecko",
+    logo: "/tokens/usdt.png",
+    accent: "#2dd4bf",
+    tradeUrl: pulseXSwap("0x0Cb6F5a34ad42ec934882A05265A7d5F59b51A2f"),
+    dexUrl: dexPair(
+      "pulsechain",
+      "0xf92322659BB23c73111df50a147b94d96e302CC1",
+    ),
+    chartUrl: geckoPool(
+      "pulsechain",
+      "0xf92322659BB23c73111df50a147b94d96e302CC1",
     ),
   },
   {

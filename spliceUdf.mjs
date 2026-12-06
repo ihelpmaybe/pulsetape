@@ -441,6 +441,10 @@ const STATIC_DAY_TOKENS = [
   "0x2b591e99afe9f32eaa6214f7b7629768c40eeb39", // HEX
   "0xf6f8db0aba00007681f8faf16a0fda1c9b030b11", // PRVX
   "0x2fa878ab3f87cc1c9737fc071108f904c0b0c95d", // INC
+  "0x02dcdd04e3f455d838cd1249292c58f3b79e3c3c", // WETH (bridged)
+  "0x15d38573d2feeb82e7ad5187ab8c1d52810b1f07", // USDC (bridged)
+  "0xefd766ccb38eaf1dfd701853bfce31359239f305", // DAI (bridged)
+  "0x0cb6f5a34ad42ec934882a05265a7d5f59b51a2f", // USDT (bridged)
 ];
 
 /** Write public/data for GitHub Pages (no Node middleware there). */
