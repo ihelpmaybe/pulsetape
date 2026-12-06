@@ -302,6 +302,15 @@ export function Board({ embed = false, view = "all" }: Props) {
               />
               <button
                 type="button"
+                className={watchOnly ? "refresh on" : "refresh"}
+                aria-pressed={watchOnly}
+                title="Show only coins on your watchlist"
+                onClick={() => setWatchOnly((v) => !v)}
+              >
+                Watched{watch.length ? ` · ${watch.length}` : ""}
+              </button>
+              <button
+                type="button"
                 className="refresh"
                 disabled={busy}
                 onClick={() => void refresh(frame, true)}
@@ -345,7 +354,9 @@ export function Board({ embed = false, view = "all" }: Props) {
             <p role="status" className="board-trust">
               {q
                 ? `No coins match “${filter.trim()}”.`
-                : "Select coins in Watchlist to show them here."}
+                : watchOnly
+                  ? "No watched coins yet — open Edit watchlist below, or turn off Watched."
+                  : "No coins to show."}
             </p>
           ) : (
             <div className="board-grid">
@@ -383,16 +394,14 @@ export function Board({ embed = false, view = "all" }: Props) {
             </div>
           )}
 
-          <details className="board-watch">
-            <summary>Watchlist ({watch.length})</summary>
-            <label className="board-watch-row">
-              <input
-                type="checkbox"
-                checked={watchOnly}
-                onChange={(e) => setWatchOnly(e.target.checked)}
-              />
-              Show watched coins only
-            </label>
+          <details className="board-watch" open={watchOnly && ordered.length === 0}>
+            <summary>
+              Edit watchlist ({watch.length || "none"})
+            </summary>
+            <p className="board-watch-hint">
+              Tip: use <strong>Watched</strong> in the toolbar to filter the
+              board. Check coins here to save them.
+            </p>
             <div className="board-watch-grid">
               {BOARD_COINS.map((coin) => (
                 <label key={coin.id} className="board-watch-row">
