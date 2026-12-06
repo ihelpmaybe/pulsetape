@@ -22,11 +22,16 @@ export function formatPct(n: number | null | undefined): string {
 }
 
 export function rangeChangePct(
-  bars: { o: number; c: number }[],
+  bars: { o: number; h?: number; l?: number; c: number }[],
 ): number | null {
   if (bars.length < 2) return null;
   const open = bars[0]!.o || bars[0]!.c;
   const close = bars[bars.length - 1]!.c;
   if (!(open > 0) || !Number.isFinite(close)) return null;
+  const hi = Math.max(...bars.map((b) => b.h ?? Math.max(b.o, b.c)));
+  const lo = Math.min(...bars.map((b) => b.l ?? Math.min(b.o, b.c)));
+  const span = hi - lo;
+  /* Flat / stub OHLC — hide until a real range exists */
+  if (!Number.isFinite(span) || span / open < 0.0005) return null;
   return ((close - open) / open) * 100;
 }

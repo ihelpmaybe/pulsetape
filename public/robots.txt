@@ -1,0 +1,5 @@
+User-Agent: *
+Allow: /
+Disallow: /host/
+
+Sitemap: https://ihelpmaybe.github.io/pulsetape/sitemap.xml

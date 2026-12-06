@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "pulsetape",
+  "name": "PulseTape",
+  "visit_slug": "pulsetape",
+  "public": true,
+  "repo": "https://github.com/ihelpmaybe/pulsetape",
+  "faces": [
+    { "role": "hub", "url": "https://ihelpmaybe.github.io/pulsetape/" },
+    {
+      "role": "lineage",
+      "url": "https://ihelpmaybe.github.io/pulsetape/lineage.html"
+    },
+    {
+      "role": "embed-board",
+      "url": "https://ihelpmaybe.github.io/pulsetape/?embed=1&view=board"
+    },
+    {
+      "role": "embed-lineage",
+      "url": "https://ihelpmaybe.github.io/pulsetape/lineage.html?embed=1"
+    }
+  ],
+  "health_url": null,
+  "dependabot": true,
+  "package_dirs": ["."],
+  "footer": true,
+  "analytics": true,
+  "sealed": false,
+  "notes": "Markets board + eHEX/pHEX lineage. Embed with ?embed=1. Static sparks refresh via Pages workflow cron."
+}
