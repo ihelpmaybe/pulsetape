@@ -960,7 +960,9 @@ html.embed #root {
 }
 
 .embed-credit a {
-  color: #9ec1ff;
+  color: #d7e6ff;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 html.embed .site-foot,
