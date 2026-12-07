@@ -27,13 +27,13 @@ export default function App() {
           {" · unofficial · not financial advice"}
         </p>
       ) : (
-        <footer className="site-foot">
+        <div className="site-foot">
           <p>
             Unofficial. Prices from DexScreener + PulseX. eHEX history from
             CoinTrader (hexchart.com). Not financial advice.
           </p>
           <SiteDonate />
-        </footer>
+        </div>
       )}
     </div>
   );
