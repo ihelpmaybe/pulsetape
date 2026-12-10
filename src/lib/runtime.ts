@@ -11,6 +11,11 @@ export function dataUrl(rel: string): string {
   return `${baseUrl()}data/${rel.replace(/^\//, "")}`;
 }
 
+/** Public static asset under Vite `base` (Pages = `/pulsetape/…`). */
+export function assetUrl(rel: string): string {
+  return `${baseUrl()}${rel.replace(/^\//, "")}`;
+}
+
 export function dexApiUrl(path: string): string {
   if (IS_PAGES) {
     return `https://api.dexscreener.com${path.startsWith("/") ? path : `/${path}`}`;

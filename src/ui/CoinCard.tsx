@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { TapeCoin } from "../data/coins";
 import { formatMoney, formatPct, rangeChangePct } from "../lib/format";
 import {
@@ -5,6 +6,7 @@ import {
   type DrawStyle,
   type QuoteUnit,
 } from "../lib/quoteScale";
+import { assetUrl } from "../lib/runtime";
 import type { Bar, CoinQuote } from "../lib/types";
 import { MatrixChart } from "./MatrixChart";
 
@@ -42,6 +44,7 @@ export function CoinCard({
   onRetrySpark?: () => void;
   retryBusy?: boolean;
 }) {
+  const [logoOk, setLogoOk] = useState(true);
   const range = rangeChangePct(bars);
   const change = range ?? (quoteUnit === "usd" ? quote?.change24 : null) ?? null;
   const up = change != null && change >= 0;
@@ -64,7 +67,19 @@ export function CoinCard({
     >
       <header className="coin-head">
         <div className="coin-id">
-          <img src={coin.logo} alt="" width={36} height={36} />
+          {logoOk ? (
+            <img
+              src={assetUrl(coin.logo)}
+              alt=""
+              width={36}
+              height={36}
+              onError={() => setLogoOk(false)}
+            />
+          ) : (
+            <span className="coin-logo-fallback" aria-hidden="true">
+              {coin.symbol.slice(0, 1)}
+            </span>
+          )}
           <div>
             <strong>{coin.symbol}</strong>
             <span>{coin.role}</span>
