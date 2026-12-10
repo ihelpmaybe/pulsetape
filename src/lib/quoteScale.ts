@@ -2,7 +2,6 @@ import type { Bar } from "./types";
 
 export type QuoteUnit = "usd" | "pls";
 export type DrawStyle = "line" | "candle";
-export type BoardSort = "board" | "gainers" | "losers" | "volume";
 
 /** Reprice OHLC into PLS using the PLS/USD series (aligned by timestamp). */
 export function scaleBarsToPls(

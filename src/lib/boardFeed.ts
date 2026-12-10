@@ -33,20 +33,71 @@ function spotQuote(
   };
 }
 
+/**
+ * Prefer Gecko OHLCV when we need density or real candle wicks.
+ * PulseX day is 1 close/day with synthetic OHLC — fine for long lines, weak for
+ * 24h/7d/30d and candle mode.
+ */
+function preferGecko(frame: FrameId): boolean {
+  return frame === "24h" || frame === "7d" || frame === "30d";
+}
+
+function minBarsForFrame(frame: FrameId): number {
+  switch (frame) {
+    case "24h":
+      return 12;
+    case "7d":
+      return 24;
+    default:
+      return 2;
+  }
+}
+
 async function loadBars(
   coin: TapeCoin,
   frame: FrameId,
 ): Promise<{ bars: Awaited<ReturnType<typeof loadGeckoBars>>; kind: SparkKind }> {
+  /**
+   * eHEX board card: static `ehex-bars.json` stops at the Pulse fork (May 2023),
+   * so 24h…1y slices are empty. Prefer live Ethereum HEX via Gecko; keep
+   * CoinTrader static for deep atl/all when Gecko is thin.
+   */
   if (coin.chart === "hexchart") {
-    return { bars: await loadHexChartBars(frame), kind: "hexchart" };
+    try {
+      const gecko = await loadGeckoBars(coin, frame);
+      if (gecko.length >= minBarsForFrame(frame)) {
+        return { bars: gecko, kind: "gecko" };
+      }
+    } catch {
+      /* CoinTrader / static fallback */
+    }
+    const legacy = await loadHexChartBars(frame);
+    if (legacy.length >= 2) return { bars: legacy, kind: "hexchart" };
+    throw new Error("ehex spark empty");
   }
+
+  if (preferGecko(frame)) {
+    try {
+      const gecko = await loadGeckoBars(coin, frame);
+      if (gecko.length >= minBarsForFrame(frame)) {
+        return { bars: gecko, kind: "gecko" };
+      }
+    } catch {
+      /* fall through to PulseX day */
+    }
+  }
+
   if (coin.token) {
     try {
-      return { bars: await loadPulsexDayBars(coin, frame), kind: "pulsex" };
+      const day = await loadPulsexDayBars(coin, frame);
+      if (day.length >= minBarsForFrame(frame)) {
+        return { bars: day, kind: "pulsex" };
+      }
     } catch {
       /* gecko fallback */
     }
   }
+
   return { bars: await loadGeckoBars(coin, frame), kind: "gecko" };
 }
 

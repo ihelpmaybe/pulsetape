@@ -7,19 +7,15 @@ import {
   loadCoinQuote,
   loadForkPanel,
 } from "../lib/boardFeed";
-import { rangeChangePct } from "../lib/format";
 import type { HexForkSeries } from "../lib/hexForkFeed";
 import {
   scaleBarsToPls,
-  type BoardSort,
   type DrawStyle,
   type QuoteUnit,
 } from "../lib/quoteScale";
 import type { CoinQuote } from "../lib/types";
 import { CoinCard } from "./CoinCard";
 import { HexForkCandles } from "./HexForkCandles";
-
-const WATCH_KEY = "pulsetape-watch";
 
 function sparkFailed(q: CoinQuote | undefined): boolean {
   return Boolean(q?.error) && !(q && q.bars.length >= 2);
@@ -30,16 +26,6 @@ type Props = {
   view?: EmbedView;
 };
 
-function readWatch(): string[] {
-  try {
-    const ids: unknown = JSON.parse(localStorage.getItem(WATCH_KEY) ?? "[]");
-    if (!Array.isArray(ids)) return [];
-    return BOARD_COINS.filter((c) => ids.includes(c.id)).map((c) => c.id);
-  } catch {
-    return [];
-  }
-}
-
 export function Board({ embed = false, view = "all" }: Props) {
   const showBoard = view === "all" || view === "board";
   const showLineage = view === "all" || view === "lineage";
@@ -47,10 +33,6 @@ export function Board({ embed = false, view = "all" }: Props) {
   const [frame, setFrame] = useState<FrameId>("1y");
   const [draw, setDraw] = useState<DrawStyle>("line");
   const [quoteUnit, setQuoteUnit] = useState<QuoteUnit>("usd");
-  const [sort, setSort] = useState<BoardSort>("board");
-  const [filter, setFilter] = useState("");
-  const [watch, setWatch] = useState<string[]>(() => readWatch());
-  const [watchOnly, setWatchOnly] = useState(false);
   const [quotes, setQuotes] = useState<Record<string, CoinQuote>>({});
   const [fork, setFork] = useState<HexForkSeries | null>(null);
   const [forkFocus, setForkFocus] = useState(true);
@@ -149,38 +131,6 @@ export function Board({ embed = false, view = "all" }: Props) {
   );
 
   const plsBars = quotes.pls?.bars ?? [];
-  const q = filter.trim().toLowerCase();
-
-  const ordered = useMemo(() => {
-    let list = [...BOARD_COINS];
-    if (watchOnly) list = list.filter((coin) => watch.includes(coin.id));
-    if (q) {
-      list = list.filter(
-        (c) =>
-          c.symbol.toLowerCase().includes(q) ||
-          c.role.toLowerCase().includes(q) ||
-          c.id.toLowerCase().includes(q),
-      );
-    }
-    if (sort === "board") return list;
-    const scored = list.map((coin) => {
-      const raw = quotes[coin.id]?.bars ?? [];
-      const bars =
-        quoteUnit === "pls"
-          ? scaleBarsToPls(raw, plsBars, coin.id === "pls")
-          : raw;
-      return {
-        coin,
-        range: rangeChangePct(bars),
-        vol: quotes[coin.id]?.volume24 ?? -Infinity,
-      };
-    });
-    if (sort === "volume") scored.sort((a, b) => b.vol - a.vol);
-    else if (sort === "gainers")
-      scored.sort((a, b) => (b.range ?? -Infinity) - (a.range ?? -Infinity));
-    else scored.sort((a, b) => (a.range ?? Infinity) - (b.range ?? Infinity));
-    return scored.map(({ coin }) => coin);
-  }, [plsBars, q, quoteUnit, quotes, sort, watch, watchOnly]);
 
   const trust = useMemo(() => {
     const list = BOARD_COINS.map((c) => quotes[c.id]);
@@ -199,16 +149,6 @@ export function Board({ embed = false, view = "all" }: Props) {
       : null;
     return { sparks, failed, kinds: [...kinds], when };
   }, [quotes, updatedAt]);
-
-  const toggleWatch = (id: string, on: boolean) => {
-    const next = on ? [...watch, id] : watch.filter((x) => x !== id);
-    setWatch(next);
-    try {
-      localStorage.setItem(WATCH_KEY, JSON.stringify(next));
-    } catch {
-      /* session only */
-    }
-  };
 
   return (
     <section className="board">
@@ -273,42 +213,6 @@ export function Board({ embed = false, view = "all" }: Props) {
                   PLS
                 </button>
               </div>
-              <div className="pills" role="group" aria-label="Sort">
-                {(
-                  [
-                    ["board", "Board"],
-                    ["gainers", "Gainers"],
-                    ["losers", "Losers"],
-                    ["volume", "Volume"],
-                  ] as const
-                ).map(([id, label]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    aria-pressed={sort === id}
-                    className={sort === id ? "on" : undefined}
-                    onClick={() => setSort(id)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <input
-                className="board-filter"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filter coins"
-                aria-label="Filter coins"
-              />
-              <button
-                type="button"
-                className={watchOnly ? "refresh on" : "refresh"}
-                aria-pressed={watchOnly}
-                title="Show only coins on your watchlist"
-                onClick={() => setWatchOnly((v) => !v)}
-              >
-                Watched{watch.length ? ` · ${watch.length}` : ""}
-              </button>
               <button
                 type="button"
                 className="refresh"
@@ -350,71 +254,33 @@ export function Board({ embed = false, view = "all" }: Props) {
             </p>
           ) : null}
 
-          {ordered.length === 0 ? (
-            <p role="status" className="board-trust">
-              {q
-                ? `No coins match “${filter.trim()}”.`
-                : watchOnly
-                  ? "No watched coins yet — open Edit watchlist below, or turn off Watched."
-                  : "No coins to show."}
-            </p>
-          ) : (
-            <div className="board-grid">
-              {ordered.map((coin) => {
-                const raw = quotes[coin.id]?.bars ?? [];
-                const bars =
-                  quoteUnit === "pls"
-                    ? scaleBarsToPls(raw, plsBars, coin.id === "pls")
-                    : raw;
-                return (
-                  <CoinCard
-                    key={coin.id}
-                    coin={coin}
-                    quote={quotes[coin.id]}
-                    bars={bars}
-                    draw={draw}
-                    quoteUnit={quoteUnit}
-                    markAtl={frame === "atl"}
-                    featured={
-                      coin.id === "pls" &&
-                      sort === "board" &&
-                      quoteUnit === "usd" &&
-                      !q &&
-                      !watchOnly
-                    }
-                    onRetrySpark={
-                      sparkFailed(quotes[coin.id])
-                        ? () => retryOne(coin.id)
-                        : undefined
-                    }
-                    retryBusy={retrying && sparkFailed(quotes[coin.id])}
-                  />
-                );
-              })}
-            </div>
-          )}
-
-          <details className="board-watch" open={watchOnly && ordered.length === 0}>
-            <summary>
-              Edit watchlist ({watch.length || "none"})
-            </summary>
-            <p className="board-watch-hint">
-              Tip: use <strong>Watched</strong> in the toolbar to filter the
-              board. Check coins here to save them.
-            </p>
-            <div className="board-watch-grid">
-              {BOARD_COINS.map((coin) => (
-                <label key={coin.id} className="board-watch-row">
-                  <input
-                    type="checkbox"
-                    checked={watch.includes(coin.id)}
-                    onChange={(e) => toggleWatch(coin.id, e.target.checked)}
-                  />
-                  {coin.symbol}
-                </label>
-              ))}
-            </div>
-          </details>
+          <div className="board-grid">
+            {BOARD_COINS.map((coin) => {
+              const raw = quotes[coin.id]?.bars ?? [];
+              const bars =
+                quoteUnit === "pls"
+                  ? scaleBarsToPls(raw, plsBars, coin.id === "pls")
+                  : raw;
+              return (
+                <CoinCard
+                  key={coin.id}
+                  coin={coin}
+                  quote={quotes[coin.id]}
+                  bars={bars}
+                  draw={draw}
+                  quoteUnit={quoteUnit}
+                  markAtl={frame === "atl"}
+                  featured={coin.id === "pls" && quoteUnit === "usd"}
+                  onRetrySpark={
+                    sparkFailed(quotes[coin.id])
+                      ? () => retryOne(coin.id)
+                      : undefined
+                  }
+                  retryBusy={retrying && sparkFailed(quotes[coin.id])}
+                />
+              );
+            })}
+          </div>
         </>
       ) : null}
 

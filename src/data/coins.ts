@@ -240,6 +240,29 @@ export const BOARD_COINS: readonly TapeCoin[] = [
     ),
   },
   {
+    id: "btc",
+    symbol: "BTC",
+    role: "Wrapped Bitcoin",
+    // Pulse WBTC that tracks ~BTC USD (not the $100 mispriced ETH-address clone)
+    pair: "0xFf1eFdf60A84268cB5CDB310f05ff47b242EBc20",
+    chain: "pulsechain",
+    geckoNetwork: "pulsechain",
+    side: "base",
+    token: "0xb17D901469B9208B17d916112988A3FeD19b5cA1",
+    chart: "gecko",
+    logo: "/tokens/btc.png",
+    accent: "#f7931a",
+    tradeUrl: pulseXSwap("0xb17D901469B9208B17d916112988A3FeD19b5cA1"),
+    dexUrl: dexPair(
+      "pulsechain",
+      "0xFf1eFdf60A84268cB5CDB310f05ff47b242EBc20",
+    ),
+    chartUrl: geckoPool(
+      "pulsechain",
+      "0xFf1eFdf60A84268cB5CDB310f05ff47b242EBc20",
+    ),
+  },
+  {
     id: "ehex",
     symbol: "eHEX",
     role: "Ethereum HEX",

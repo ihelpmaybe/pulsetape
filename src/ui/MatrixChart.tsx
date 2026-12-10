@@ -236,7 +236,7 @@ export function MatrixChart({
         const body = Math.max(featured ? 1.8 : 1.2, bot - top);
         const wick = featured ? 1.6 : 1.1;
         return (
-          <g key={b.t}>
+          <g key={`${b.t}-${i}`}>
             {inspectQuote ? (
               <title>
                 {new Date(b.t * 1000).toISOString()} · Close{" "}
