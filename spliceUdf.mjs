@@ -159,23 +159,29 @@ async function loadDayCached(token, limit) {
   return sliced;
 }
 
+/** Full Ethereum HEX history (CoinTrader) — board sparks need post-fork days too. */
+async function loadEhexCoinTrader() {
+  const to = Math.floor(Date.now() / 1000);
+  const res = await fetch(
+    `https://charts.cointrader.pro/api/history?symbol=HEX%3AUSD&resolution=1D&from=${FROM_FLOOR}&to=${to}`,
+    { headers: { accept: "application/json" } },
+  );
+  if (!res.ok) throw new Error(`ehex ${res.status}`);
+  return parseUdf(await res.json());
+}
+
 async function loadSplice() {
   const now = Date.now();
   if (cache && now - cacheAt < 60_000) return cache;
 
-  const to = Math.floor(now / 1000);
-  const [ehexRes, phex] = await Promise.all([
-    fetch(
-      `https://charts.cointrader.pro/api/history?symbol=HEX%3AUSD&resolution=1D&from=${FROM_FLOOR}&to=${to}`,
-      { headers: { accept: "application/json" } },
-    ),
+  const [ehexFull, phex] = await Promise.all([
+    loadEhexCoinTrader(),
     loadPhexFromSubgraph(),
   ]);
 
-  if (!ehexRes.ok) throw new Error(`ehex ${ehexRes.status}`);
   // Include fork day (May 13) from CoinTrader — cutting at < fork dropped that bar
   // and created a fake cliff into the first PulseX day.
-  const ehex = parseUdf(await ehexRes.json()).filter((b) => b.t <= FORK_TS);
+  const ehex = ehexFull.filter((b) => b.t <= FORK_TS);
   const phexOnly = phex.filter((b) => b.t > FORK_TS);
 
   const byT = new Map();
@@ -185,6 +191,8 @@ async function loadSplice() {
 
   cache = bars;
   cacheAt = now;
+  // Stash full eHEX for static board export (recent frames).
+  cache._ehexFull = ehexFull;
   return bars;
 }
 
@@ -456,6 +464,9 @@ export async function writeStaticData(outDir) {
   const bars = await loadSplice();
   const ehex = bars.filter((b) => b.t <= FORK_TS);
   const phex = bars.filter((b) => b.t > FORK_TS);
+  const ehexFull = cache?._ehexFull?.length
+    ? cache._ehexFull
+    : await loadEhexCoinTrader();
   const lastE = ehex[ehex.length - 1];
   const firstP = phex[0];
 
@@ -475,9 +486,10 @@ export async function writeStaticData(outDir) {
     }),
   );
 
+  // Board eHEX spark: full Ethereum HEX trail (not fork-truncated) so 1y/30d work offline.
   fs.writeFileSync(
     path.join(outDir, "ehex-bars.json"),
-    JSON.stringify({ bars: ehex }),
+    JSON.stringify({ bars: ehexFull }),
   );
   fs.writeFileSync(
     path.join(outDir, "phex-bars.json"),

@@ -67,11 +67,15 @@ function enqueue<T>(fn: () => Promise<T>): Promise<T> {
 async function fetchOhlcv(url: string): Promise<Response> {
   let res = await fetch(url, { headers: { accept: "application/json" } });
   if (res.status === 429) {
-    await sleep(1500);
+    await sleep(2000);
     res = await fetch(url, { headers: { accept: "application/json" } });
   }
   if (res.status === 429) {
-    await sleep(3000);
+    await sleep(4500);
+    res = await fetch(url, { headers: { accept: "application/json" } });
+  }
+  if (res.status === 429) {
+    await sleep(8000);
     res = await fetch(url, { headers: { accept: "application/json" } });
   }
   return res;

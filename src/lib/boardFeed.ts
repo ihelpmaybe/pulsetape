@@ -58,9 +58,9 @@ async function loadBars(
   frame: FrameId,
 ): Promise<{ bars: Awaited<ReturnType<typeof loadGeckoBars>>; kind: SparkKind }> {
   /**
-   * eHEX board card: static `ehex-bars.json` stops at the Pulse fork (May 2023),
-   * so 24h…1y slices are empty. Prefer live Ethereum HEX via Gecko; keep
-   * CoinTrader static for deep atl/all when Gecko is thin.
+   * eHEX board card: prefer Gecko; Pages static `ehex-bars.json` is full
+   * Ethereum HEX (CoinTrader) for offline / 429 fallback. Lineage still uses
+   * fork-split `series.json`.
    */
   if (coin.chart === "hexchart") {
     try {
@@ -87,18 +87,30 @@ async function loadBars(
     }
   }
 
+  let dayBars: Awaited<ReturnType<typeof loadPulsexDayBars>> | null = null;
   if (coin.token) {
     try {
-      const day = await loadPulsexDayBars(coin, frame);
-      if (day.length >= minBarsForFrame(frame)) {
-        return { bars: day, kind: "pulsex" };
+      dayBars = await loadPulsexDayBars(coin, frame);
+      if (dayBars.length >= minBarsForFrame(frame)) {
+        return { bars: dayBars, kind: "pulsex" };
       }
     } catch {
       /* gecko fallback */
     }
   }
 
-  return { bars: await loadGeckoBars(coin, frame), kind: "gecko" };
+  try {
+    const gecko = await loadGeckoBars(coin, frame);
+    if (gecko.length >= 2) return { bars: gecko, kind: "gecko" };
+  } catch {
+    /* last resort: thin PulseX day */
+  }
+
+  if (dayBars && dayBars.length >= 2) {
+    return { bars: dayBars, kind: "pulsex" };
+  }
+
+  throw new Error("spark empty");
 }
 
 async function withBars(

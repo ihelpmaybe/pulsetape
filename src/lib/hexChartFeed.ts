@@ -88,16 +88,16 @@ export async function loadHexChartBars(frame: FrameId): Promise<Bar[]> {
   }
 
   const sliced = sliceFrame(full, frame);
-  // Fork-truncated static history has nothing in recent windows — don't cache empty.
   if (sliced.length >= 2) {
     cache.set(key, sliced);
     return sliced;
   }
-  if (full.length >= 2 && (frame === "atl" || frame === "all")) {
+  if (full.length >= 2) {
+    // Degraded: show available history rather than an empty card.
     cache.set(key, full);
     return full;
   }
-  throw new Error("hexchart empty in frame");
+  throw new Error("hexchart empty");
 }
 
 export function clearHexChartCache(): void {

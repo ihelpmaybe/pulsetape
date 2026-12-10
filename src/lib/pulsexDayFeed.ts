@@ -8,10 +8,12 @@ import type { Bar } from "./types";
 
 function dayLimit(frame: FrameId): number {
   switch (frame) {
+    // Short frames prefer Gecko hourly; these counts are the degraded
+    // PulseX-day fallback when Gecko 429s — still a readable line, not 2 dots.
     case "24h":
-      return 2;
+      return 14;
     case "7d":
-      return 7;
+      return 14;
     case "30d":
       return 30;
     case "3m":
